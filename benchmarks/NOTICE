@@ -1,9 +1,0 @@
-WBMM inference benchmarks
-
-The launch planner, timing utilities, end-to-end driver, PyTorch task heads
-and fixed RoI benchmark are adapted from the authors' RAGC implementation
-(https://github.com/wansong-s/RAGC, Apache License 2.0). The WBMM kernels,
-window dispatch, checkpoint mapping and model substitutions target this
-repository. The dense task heads follow the UPerNet and Cascade Mask R-CNN
-configurations in segmentation/ and detection/, based on UniRepLKNet,
-MMSegmentation and MMDetection. See ../LICENSE.
