@@ -30,7 +30,7 @@
   </a>
 </p>
 
-> 🎉 **ICML 2026 Spotlight** · [BibTeX](#citation) · [Triton benchmarks](benchmarks/README.md) · [中文测速说明](benchmarks/README_zh.md)
+> 🎉 **ICML 2026 Spotlight** · [BibTeX](#citation) · [Triton benchmarks](benchmarks/README.md)
 
 WBMM replaces large-kernel depthwise convolution with **windowed batch
 matrix multiplication**. Each channel uses a compact table of relative
@@ -281,7 +281,7 @@ model = wbmm_t(in_1k_pretrained=True)   # auto-downloads wbmm_t_in1k_224_w7.pth 
 
 ## Optional Triton inference and benchmarks
 
-[English guide](benchmarks/README.md) · [中文说明](benchmarks/README_zh.md) · [Setup](benchmarks/README.md#environment) · [14×14 kernels](benchmarks/kernels14.py)
+[Benchmark guide](benchmarks/README.md) · [Setup](benchmarks/README.md#environment) · [14×14 kernels](benchmarks/kernels14.py)
 
 The [benchmark suite](benchmarks/) measures a single WBMM layer or a
 complete classification, segmentation or detection model. Every timed
