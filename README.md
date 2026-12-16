@@ -5,12 +5,16 @@
 </p>
 
 <p align="center">
+  <a href="https://proceedings.mlr.press/v306/song26ae.html">
+    <img src="https://img.shields.io/badge/ICML%202026-PMLR%20306-235789?style=flat-square" alt="ICML 2026 proceedings">
+  </a>
+  &nbsp;
   <a href="https://arxiv.org/abs/2607.02097">
-    <img src="https://img.shields.io/badge/Paper-arXiv-b31b1b?style=flat-square&logo=arxiv&logoColor=white" alt="Paper">
+    <img src="https://img.shields.io/badge/arXiv-2607.02097-b31b1b?style=flat-square&logo=arxiv&logoColor=white" alt="arXiv preprint">
   </a>
   &nbsp;
   <a href="https://arxiv.org/pdf/2607.02097">
-    <img src="https://img.shields.io/badge/PDF-Download-b31b1b?style=flat-square&logo=adobeacrobatreader&logoColor=white" alt="PDF">
+    <img src="https://img.shields.io/badge/arXiv-PDF-b31b1b?style=flat-square&logo=adobeacrobatreader&logoColor=white" alt="arXiv PDF">
   </a>
   &nbsp;
   <a href="https://github.com/wansong-s/WBMM">
@@ -26,15 +30,18 @@
   </a>
 </p>
 
-> 🎉 **This work has been accepted to ICML 2026 as a Spotlight paper.**
+> 🎉 **ICML 2026 Spotlight** · [BibTeX](#citation) · [Triton benchmarks](benchmarks/README.md) · [中文测速说明](benchmarks/README_zh.md)
 
-WBMM replaces the expensive large-kernel depth-wise convolution with a
-**windowed batched matrix multiplication**: inside each local window the feature
-map is multiplied by a position-dependent matrix built from a small
-relative-position table. This gives a large effective receptive field at a
-fraction of the cost — and, unlike most large-kernel methods, it needs **no
-custom CUDA / cutlass / iGEMM extension**; it runs anywhere ordinary
-`torch.matmul` runs.
+WBMM replaces large-kernel depthwise convolution with **windowed batch
+matrix multiplication**. Each channel uses a compact table of relative
+positions to mix pixels within each window. All windows in that channel
+share the same weights.
+
+The [PyTorch implementation](wbmm.py) uses `@` (`torch.matmul`) and needs no
+custom CUDA extension. For inference with frozen weights, the optional
+[Triton implementation](#optional-triton-inference-and-benchmarks) reads
+a contiguous NCHW input, applies the window weights and writes the result
+in a single kernel per WBMM layer.
 
 > **Fairness.** The classification, detection and segmentation training recipes
 > are kept **identical to [UniRepLKNet](https://github.com/AILab-CVC/UniRepLKNet)**.
@@ -272,6 +279,42 @@ from wbmm import wbmm_t
 model = wbmm_t(in_1k_pretrained=True)   # auto-downloads wbmm_t_in1k_224_w7.pth from HF
 ```
 
+## Optional Triton inference and benchmarks
+
+[English guide](benchmarks/README.md) · [中文说明](benchmarks/README_zh.md) · [Setup](benchmarks/README.md#environment) · [14×14 kernels](benchmarks/kernels14.py)
+
+The [benchmark suite](benchmarks/) measures a single WBMM layer or a
+complete classification, segmentation or detection model. Every timed
+WBMM layer uses Triton in both Eager and CUDA Graph modes. The suite uses
+synthetic inputs to measure inference speed and GPU memory. Training,
+checkpoint conversion and accuracy evaluation use the original tools.
+
+Run the examples from the repository root on an NVIDIA GPU. The first
+sweep measures 14×14 WBMM on three feature map sizes. The second compares
+7×7 and 14×14 WBMM with 5×5 and 13×13 native depthwise convolutions at
+the same `W` blocks in WBMM-T.
+
+```bash
+bash benchmarks/run.sh list
+CUDA_VISIBLE_DEVICES=0 bash benchmarks/run.sh operators \
+  --window-sizes 14 --feature-sizes 14 28 56 --batch-sizes 1 32 128 \
+  --precisions fp16 tf32 --execution both --tune
+
+CUDA_VISIBLE_DEVICES=0 bash benchmarks/run.sh classification --model wbmm_t \
+  --window-sizes 7 14 --dw-kernels 5 13 --image-sizes 224 384 --batch-sizes 1 8 \
+  --precisions fp16 --execution both --tune
+```
+
+Use `--feature-sizes` for operator inputs and `--image-sizes` for network
+inputs. Both commands accept `--dw-kernels 5 13`. The optional `--tune`
+selects a Triton configuration for complete 14×14 windows on the target
+GPU before timing. Each window produces one WBMM result per test condition.
+
+Add `--dry-run` to preview the cases, `--check-only` to validate outputs
+or `--no-memory` to hide memory statistics in the terminal. See the
+[results guide](benchmarks/README.md#interpreting-speed-and-memory) for
+the CSV fields and the difference between capture and replay peaks.
+
 ## Reparameterization for inference (BatchNorm / multi-kernel fusion)
 
 > **New files, unchanged training.** The fusion machinery below lives in
@@ -438,21 +481,34 @@ to miss. [`tests/test_equivalence.py`](tests/test_equivalence.py)'s
 `test_cache_fusion_grows_storage_for_window7` assert exactly this trade-off
 numerically rather than only in prose.
 
-
-
 ## Citation
 
+If you use WBMM in your research, please cite the published ICML 2026 paper.
+
+Wan Song, Wei Zhou, Rui Wang, Jun Yu, Toru Kurihara, Jiajia Xu, and Shu Zhan.
+[WBMM: Windowed Batch Matrix Multiplication for Efficient Large Receptive Field Convolution](https://proceedings.mlr.press/v306/song26ae.html).
+In *Proceedings of the 43rd International Conference on Machine Learning*,
+volume 306 of *Proceedings of Machine Learning Research*, pp. 115250–115272.
+PMLR, 2026.
+
 ```bibtex
-@article{wan2026wbmm,
-  title         = {WBMM: Windowed Batch Matrix Multiplication for Efficient Large Receptive Field Convolution},
-  author        = {Song, Wan and Zhou, Wei and Wang, Rui and Yu, Jun and Kurihara, Toru and Xu, Jiajia and Zhan, Shu},
-  journal       = {arXiv preprint arXiv:2607.02097},
-  year          = {2026},
-  eprint        = {2607.02097},
-  archivePrefix = {arXiv},
-  primaryClass  = {cs.CV}
+@InProceedings{pmlr-v306-song26ae,
+  title = {{WBMM}: Windowed Batch Matrix Multiplication for Efficient Large Receptive Field Convolution},
+  author = {Song, Wan and Zhou, Wei and Wang, Rui and Yu, Jun and Kurihara, Toru and Xu, Jiajia and Zhan, Shu},
+  booktitle = {Proceedings of the 43rd International Conference on Machine Learning},
+  pages = {115250--115272},
+  year = {2026},
+  editor = {Zhang, Tong and Dudik, Miroslav and Jaggi, Martin and Agarwal, Alekh and Li, Sharon and Schuurmans, Dale and Zhu, Jerry and Berkenkamp, Felix and Dong, Hanze and Bietti, Alberto},
+  volume = {306},
+  series = {Proceedings of Machine Learning Research},
+  month = {06--11 Jul},
+  publisher = {PMLR},
+  pdf = {https://raw.githubusercontent.com/mlresearch/v306/main/assets/song26ae/song26ae.pdf},
+  url = {https://proceedings.mlr.press/v306/song26ae.html}
 }
 ```
+
+The preprint is available on [arXiv (2607.02097)](https://arxiv.org/abs/2607.02097).
 
 ## Acknowledgement and License
 
